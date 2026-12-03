@@ -159,7 +159,7 @@ body.logged-in .main-left > .nav {
       position: absolute;
       z-index: 120;
       inset-inline-start: 0;
-      top: calc(100% + .35rem);
+      top: 100%;
       width: max-content;
       min-width: 12rem;
       max-width: min(22rem, 82vw);
@@ -245,15 +245,12 @@ body.logged-in .main-right {
   }
 
   &::after {
-    inset: 44% -12% -45% -12%;
-    transform: perspective(42rem) rotateX(58deg) translate3d(var(--nuxlab-pointer-x, 0), var(--nuxlab-pointer-y, 0), -5rem);
-    transform-origin: center top;
-    opacity: .14;
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--fx-color-a) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--fx-color-b) 35%, transparent) 1px, transparent 1px);
-    background-size: 3rem 3rem;
-    mask-image: linear-gradient(to bottom, #000, transparent 86%);
+    inset: 8% -12% -16%;
+    opacity: .48;
+    background:
+      radial-gradient(ellipse at 18% 74%, color-mix(in srgb, var(--fx-color-b) 9%, transparent), transparent 40%),
+      radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--fx-color-c) 8%, transparent), transparent 38%),
+      linear-gradient(155deg, transparent 20%, color-mix(in srgb, var(--fx-color-a) 4%, transparent) 54%, transparent 82%);
   }
 }
 
@@ -426,15 +423,12 @@ body.logged-in[data-page="admin-status-overview"] #view .cbi-progressbar[data-nu
   }
 
   &::after {
-    inset: 45% -12% -45% -12%;
-    transform: perspective(42rem) rotateX(58deg) translate3d(var(--nuxlab-pointer-x, 0), var(--nuxlab-pointer-y, 0), -5rem);
-    transform-origin: center top;
-    opacity: .16;
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--fx-color-a) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--fx-color-b) 35%, transparent) 1px, transparent 1px);
-    background-size: 3rem 3rem;
-    mask-image: linear-gradient(to bottom, #000, transparent 86%);
+    inset: 8% -12% -16%;
+    opacity: .48;
+    background:
+      radial-gradient(ellipse at 18% 74%, color-mix(in srgb, var(--fx-color-b) 9%, transparent), transparent 40%),
+      radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--fx-color-c) 8%, transparent), transparent 38%),
+      linear-gradient(155deg, transparent 20%, color-mix(in srgb, var(--fx-color-a) 4%, transparent) 54%, transparent 82%);
   }
 }
 

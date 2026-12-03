@@ -266,39 +266,43 @@ jobs:
       - name: Compile packages
         working-directory: sdk
         env:
+          PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
           OPENWRT_PRIV_KEY: ${{ secrets.OPENWRT_PRIV_KEY }}
           OPENWRT_PUB_KEY: ${{ secrets.OPENWRT_PUB_KEY }}
         run: |
           set -eu
-          umask 077
-          key_dir="${RUNNER_TEMP}/nuxlab-apk-keys"
-          private_key="${key_dir}/private.pem"
-          public_key="${key_dir}/public.pem"
-          mkdir -p "${key_dir}"
-          trap 'rm -rf "${key_dir}"' EXIT HUP INT TERM
-          : "${OPENWRT_PRIV_KEY:?OPENWRT_PRIV_KEY is required for signed APK releases}"
-          : "${OPENWRT_PUB_KEY:?OPENWRT_PUB_KEY is required for signed APK releases}"
-          printf '%s\n' "${OPENWRT_PRIV_KEY}" > "${private_key}"
-          printf '%s\n' "${OPENWRT_PUB_KEY}" > "${public_key}"
-          chmod 600 "${private_key}" "${public_key}"
+          if [ "${PRERELEASE}" != "true" ]; then
+            umask 077
+            key_dir="${RUNNER_TEMP}/nuxlab-apk-keys"
+            private_key="${key_dir}/private.pem"
+            public_key="${key_dir}/public.pem"
+            mkdir -p "${key_dir}"
+            trap 'rm -rf "${key_dir}"' EXIT HUP INT TERM
+            : "${OPENWRT_PRIV_KEY:?OPENWRT_PRIV_KEY is required for signed APK releases}"
+            : "${OPENWRT_PUB_KEY:?OPENWRT_PUB_KEY is required for signed APK releases}"
+            printf '%s\n' "${OPENWRT_PRIV_KEY}" > "${private_key}"
+            printf '%s\n' "${OPENWRT_PUB_KEY}" > "${public_key}"
+            chmod 600 "${private_key}" "${public_key}"
 
-          openssl pkey -in "${private_key}" -pubout -outform DER -out "${key_dir}/derived.der"
-          openssl pkey -pubin -in "${public_key}" -outform DER -out "${key_dir}/provided.der"
-          cmp "${key_dir}/derived.der" "${key_dir}/provided.der"
+            openssl pkey -in "${private_key}" -pubout -outform DER -out "${key_dir}/derived.der"
+            openssl pkey -pubin -in "${public_key}" -outform DER -out "${key_dir}/provided.der"
+            cmp "${key_dir}/derived.der" "${key_dir}/provided.der"
 
-          python3 - <<'PY'
-          from pathlib import Path
+            python3 - <<'PY'
+            from pathlib import Path
 
-          path = Path('include/package-pack.mk')
-          source = path.read_text()
-          needle = '  --files "$$(IDIR_$(1))" \\\n'
-          replacement = '  $$(if $$(APK_SIGN_KEY),--sign-key "$$(APK_SIGN_KEY)") \\\n' + needle
-          if source.count(needle) != 1:
-              raise SystemExit('Unable to safely add APK signing to the SDK package recipe.')
-          path.write_text(source.replace(needle, replacement))
-          PY
+            path = Path('include/package-pack.mk')
+            source = path.read_text()
+            needle = '  --files "$$(IDIR_$(1))" \\\n'
+            replacement = '  $$(if $$(APK_SIGN_KEY),--sign-key "$$(APK_SIGN_KEY)") \\\n' + needle
+            if source.count(needle) != 1:
+                raise SystemExit('Unable to safely add APK signing to the SDK package recipe.')
+            path.write_text(source.replace(needle, replacement))
+            PY
 
-          export APK_SIGN_KEY="${private_key}"
+            export APK_SIGN_KEY="${private_key}"
+          fi
+
           make package/luci-theme-nuxlab/clean package/luci-app-nuxlab/clean
           make package/luci-theme-nuxlab/compile -j"$(nproc)" V=s
           make package/luci-app-nuxlab/compile -j"$(nproc)" V=s
@@ -342,11 +346,23 @@ jobs:
       - name: Sign repository index and prepare public assets
         id: sign-apk-artifacts
         env:
+          PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
           OPENWRT_PRIV_KEY: ${{ secrets.OPENWRT_PRIV_KEY }}
           OPENWRT_PUB_KEY: ${{ secrets.OPENWRT_PUB_KEY }}
           PACKAGE_FORMAT: ${{ matrix.package_format }}
         run: |
           set -eu
+          artifact_dir="artifacts/${PACKAGE_FORMAT}"
+          mkdir -p "${artifact_dir}"
+          if [ "${PRERELEASE}" = "true" ]; then
+            printf '%s\n' \
+              "UNSIGNED PREVIEW ONLY (${GITHUB_REF_NAME}). Not a trusted release; do not install on production routers." \
+              > "${artifact_dir}/UNSIGNED-PREVIEW.txt"
+            printf 'fingerprint=unsigned\n' >> "${GITHUB_OUTPUT}"
+            echo 'Unsigned preview APKs; no signing key or package index was generated.' >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
           umask 077
           key_dir="${RUNNER_TEMP}/nuxlab-apk-index-keys"
           private_key="${key_dir}/private.pem"
@@ -363,8 +379,6 @@ jobs:
           cmp "${key_dir}/derived.der" "${key_dir}/provided.der"
 
           apk_tool="${GITHUB_WORKSPACE}/sdk/staging_dir/host/bin/apk"
-          artifact_dir="artifacts/${PACKAGE_FORMAT}"
-          mkdir -p "${artifact_dir}"
           cp "${public_key}" "${artifact_dir}/nuxlab-apk.pem"
           cp install-key.sh "${artifact_dir}/install-key.sh"
           chmod 644 "${artifact_dir}/nuxlab-apk.pem" "${artifact_dir}/install-key.sh"
@@ -411,6 +425,11 @@ jobs:
     name: Publish GitHub Release
     runs-on: ubuntu-24.04
     needs: [build, metadata, verify-apk]
+    if: >-
+      always() &&
+      needs.build.result == 'success' &&
+      needs.metadata.result == 'success' &&
+      (needs.verify-apk.result == 'success' || needs.verify-apk.result == 'skipped')
     permissions:
       contents: write
     outputs:
@@ -436,11 +455,17 @@ jobs:
             body=".github/release-preview.md"
           fi
           cp "${body}" release-body.md
-          {
-            printf '\n## APK signing key\n\n'
-            printf 'SHA256 of `nuxlab-apk.pem`: `%s`\n' "${APK_FINGERPRINT}"
-            printf '\nVerify this fingerprint before installing the public key on a router.\n'
-          } >> release-body.md
+          if [ "${PRERELEASE}" = "true" ]; then
+            printf '\n## Unsigned preview packages\n\n%s\n' \
+              "These APKs are intentionally unsigned because this is a preview release. They are not verified by OpenWrt's trusted package-signature checks, are not included in the stable update feed, and must not be used on production routers." \
+              >> release-body.md
+          else
+            {
+              printf '\n## APK signing key\n\n'
+              printf 'SHA256 of `nuxlab-apk.pem`: `%s`\n' "${APK_FINGERPRINT}"
+              printf '\nVerify this fingerprint before installing the public key on a router.\n'
+            } >> release-body.md
+          fi
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
@@ -456,7 +481,8 @@ jobs:
 
   verify-apk:
     name: Verify signed APKs on OpenWrt 25.12 (${{ matrix.arch }})
-    needs: build
+    needs: [build, metadata]
+    if: needs.metadata.outputs.prerelease == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

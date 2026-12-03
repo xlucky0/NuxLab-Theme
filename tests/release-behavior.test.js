@@ -8,6 +8,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const scripts = path.resolve(__dirname, '../.github/scripts');
+const releaseWorkflow = readFileSync(path.resolve(__dirname, '../.github/workflows/release.yml'), 'utf8');
 
 function metadata(tag) {
 	const output = execFileSync('python3', [path.join(scripts, 'release_metadata.py'), tag], { encoding: 'utf8' });
@@ -31,6 +32,15 @@ test('stable versions retain their package versions and preview suffixes use nat
 		assert.equal(result.apk_version, `2.5.0_${stage}12`);
 		assert.equal(result.ipk_version, `2.5.0~${stage}12-1`);
 	}
+	assert.equal(metadata('v3.1.8-rc.1').apk_version, '3.1.8_rc1');
+});
+
+test('unsigned prereleases are marked and skip trusted APK verification', () => {
+	assert.match(releaseWorkflow, /if \[ "\$\{PRERELEASE\}" != "true" \]; then/);
+	assert.match(releaseWorkflow, /UNSIGNED PREVIEW ONLY[\s\S]*?exit 0/);
+	assert.match(releaseWorkflow, /verify-apk:[\s\S]*?if: needs\.metadata\.outputs\.prerelease == 'false'/);
+	assert.match(releaseWorkflow, /needs\.verify-apk\.result == 'skipped'/);
+	assert.match(releaseWorkflow, /not be used on production routers/);
 });
 
 test('rebuilt packages upgrade the original revision in both package formats', () => {
@@ -77,7 +87,8 @@ test('translation versions follow the recipe without Git history and retain IPK 
 });
 
 test('invalid and unsupported tags fail before producing release outputs', () => {
-	for (const tag of ['latest', 'v2.5.0-beta', 'v2.5.0-beta.0', 'v2.5.0-preview.1', 'v2.5.0+build', 'v2.5.0\nprerelease=false']) {
+	for (const tag of ['latest', 'v2.5.0-beta', 'v2.5.0-beta.0', 'v2.5.0-preview.1', 'v2.5.0+build',
+		'v3.1.8-new', 'v2.5.0\nprerelease=false']) {
 		const result = spawnSync('python3', [path.join(scripts, 'release_metadata.py'), tag], { encoding: 'utf8' });
 		assert.notEqual(result.status, 0, tag);
 		assert.equal(result.stdout, '', tag);

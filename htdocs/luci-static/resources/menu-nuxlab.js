@@ -353,7 +353,6 @@ return baseclass.extend({
 				target.classList.add('active');
 				SlideAnimations.slideDown(slideMenuElement, 'fast');
 			}
-			target.blur(); // Remove focus from the clicked element
 		}
 		
 		// Prevent default link behavior and event bubbling

@@ -28,6 +28,8 @@ test('application and login compose the same head with their own resource bounda
 			assert.match(html, /var luciLocation =/);
 			assert.match(html, /L\.require\('nuxlab-fx'\)/);
 			if (entry === 'application') {
+				assert.ok(html.indexOf('<header class="bg-primary">') < html.indexOf('id="mainmenu"'));
+				assert.ok(html.indexOf('id="mainmenu"') < html.indexOf('<main id="maincontent"'));
 				assert.match(html, /name="nuxlab-menu-icons" content="default.svg status.svg"/);
 				assert.match(html, /\/luci\.js\?v=test-build/);
 				assert.match(html, /L\.require\('menu-nuxlab'\)/);

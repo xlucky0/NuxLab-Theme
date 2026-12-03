@@ -110,3 +110,10 @@ test('live indicators consume existing DOM updates without adding a polling time
 	assert.doesNotMatch(overview, /setInterval|setTimeout/);
 	assert.match(styles, /nuxlab-fx-signal-ping/);
 });
+
+test('ambient FX use soft gradients and dropdowns have no pointer gap', () => {
+	assert.doesNotMatch(styles, /background-size:\s*3rem 3rem/);
+	assert.doesNotMatch(styles, /perspective\(42rem\)/);
+	assert.match(styles, /radial-gradient\(ellipse at 18% 74%/);
+	assert.match(styles, /> \.slide-menu \{\s*position: absolute;[\s\S]*?top: 100%;/);
+});

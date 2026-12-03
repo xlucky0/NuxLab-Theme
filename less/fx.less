@@ -65,58 +65,72 @@ body.logged-in {
 }
 
 body.logged-in .main-left {
-  --sidebar-width: 4.65rem;
+  --sidebar-width: min(17rem, 84vw);
   position: relative;
   z-index: 80;
-  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  padding: .45rem clamp(1rem, 3vw, 2rem);
   overflow: visible;
-  height: calc(100% - 2rem);
-  margin: 1rem 0 1rem 1rem;
-  border: 1px solid var(--border-muted);
-  border-radius: 1rem .65rem 1rem .65rem;
+  border-block-end: 1px solid var(--border-muted);
   background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
-  box-shadow: var(--fx-elevation);
+  box-shadow: 0 5px 18px -16px var(--fx-color-a);
 }
 
 body.logged-in .main-left .sidenav-header {
-  padding: 1.15rem .35rem .7rem;
+  flex: 0 0 auto;
+  padding: 0;
 
   .brand {
     display: block;
+    max-width: 10rem;
     margin: 0;
     overflow: hidden;
     color: var(--text-strong);
     font-family: "TypoGraphica", sans-serif;
-    font-size: .72rem;
-    letter-spacing: .12em;
+    font-size: .85rem;
+    letter-spacing: .06em;
     line-height: 1.2;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
 body.logged-in .main-left > .nav {
-  display: grid;
-  justify-items: center;
-  gap: .35rem;
-  margin: .5rem 0;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  flex-wrap: wrap;
+  margin: 0;
+  overflow: visible;
 
   > li {
     position: relative;
-    width: 100%;
-    padding: 0 .45rem;
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0;
 
     > a:first-child {
-      display: grid;
-      width: 3.7rem;
-      min-height: 3.25rem;
-      place-items: center;
-      margin: 0 auto;
-      padding: .5rem;
+      display: flex;
+      width: auto;
+      min-height: 2.65rem;
+      align-items: center;
+      gap: .55rem;
+      margin: 0;
+      padding: .55rem .85rem;
       border: 1px solid transparent;
-      border-radius: .75rem .45rem .75rem .45rem;
+      border-radius: .7rem .45rem .7rem .45rem;
       color: var(--muted-text);
-      font-size: 0;
-      line-height: 0;
+      font-size: .84rem;
+      line-height: 1.35;
       background: transparent;
       cursor: pointer;
 
@@ -125,42 +139,42 @@ body.logged-in .main-left > .nav {
       &:focus-visible {
         border-color: var(--fx-edge-a);
         color: var(--text-strong);
-        background: linear-gradient(145deg,
-          color-mix(in srgb, var(--fx-color-a) 14%, var(--surface-color)),
-          color-mix(in srgb, var(--fx-color-b) 8%, var(--surface-color)));
-        box-shadow: 0 6px 16px -12px var(--fx-color-a);
+        background: color-mix(in srgb, var(--fx-color-a) 10%, var(--surface-color));
+        box-shadow: 0 4px 14px -12px var(--fx-color-a);
       }
 
       .menu-icon {
         position: static;
-        width: 1.2rem;
-        height: 1.2rem;
+        flex: 0 0 auto;
+        width: 1.05rem;
+        height: 1.05rem;
         margin: 0;
         color: currentColor;
       }
 
-      &.active::after {
-        inset-inline-end: -.45rem;
-        width: 2px;
-        height: 1.4rem;
-        margin: 0;
-        border-radius: var(--radius-pill);
-        background: linear-gradient(var(--fx-color-a), var(--fx-color-b));
-        transform: translateY(-50%);
-      }
+      &.menu { padding-inline-end: 2rem; }
     }
 
     > .slide-menu {
       position: absolute;
       z-index: 120;
-      inset-inline-start: calc(100% + .35rem);
-      top: 0;
-      min-width: 11rem;
-      padding: .35rem;
+      inset-inline-start: 0;
+      top: 100%;
+      width: max-content;
+      min-width: 12rem;
+      max-width: min(22rem, 82vw);
+      max-height: min(70vh, 28rem);
+      margin: 0;
+      padding: .4rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       border: 1px solid var(--border-muted);
       border-radius: .8rem .5rem .8rem .5rem;
       background: var(--surface-raised);
       box-shadow: var(--dropdown-shadow);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-.25rem);
 
       li a {
         display: block;
@@ -170,6 +184,7 @@ body.logged-in .main-left > .nav {
         font-size: .82rem;
         line-height: 1.4;
         text-decoration: none;
+        white-space: normal;
 
         &:hover,
         &:focus-visible,
@@ -181,8 +196,22 @@ body.logged-in .main-left > .nav {
     }
 
     &:hover > .slide-menu,
-    &:focus-within > .slide-menu {
-      display: block;
+    &:focus-within > .slide-menu,
+    > .slide-menu.active {
+      display: block !important;
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      > a:first-child {
+        transition: color 150ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
+      }
+
+      > .slide-menu {
+        transition: opacity 150ms ease-out, transform 150ms ease-out, visibility 150ms ease-out;
+      }
     }
   }
 }
@@ -190,6 +219,13 @@ body.logged-in .main-left > .nav {
 body.logged-in .main-right {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
   background: transparent;
 
   &::before,
@@ -209,15 +245,12 @@ body.logged-in .main-right {
   }
 
   &::after {
-    inset: 44% -12% -45% -12%;
-    transform: perspective(42rem) rotateX(58deg) translate3d(var(--nuxlab-pointer-x, 0), var(--nuxlab-pointer-y, 0), -5rem);
-    transform-origin: center top;
-    opacity: .14;
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--fx-color-a) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--fx-color-b) 35%, transparent) 1px, transparent 1px);
-    background-size: 3rem 3rem;
-    mask-image: linear-gradient(to bottom, #000, transparent 86%);
+    inset: 8% -12% -16%;
+    opacity: .48;
+    background:
+      radial-gradient(ellipse at 18% 74%, color-mix(in srgb, var(--fx-color-b) 9%, transparent), transparent 40%),
+      radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--fx-color-c) 8%, transparent), transparent 38%),
+      linear-gradient(155deg, transparent 20%, color-mix(in srgb, var(--fx-color-a) 4%, transparent) 54%, transparent 82%);
   }
 }
 
@@ -225,6 +258,11 @@ body.logged-in .main-right > header,
 body.logged-in .main-right > #maincontent {
   position: relative;
   z-index: 1;
+}
+
+body.logged-in .main {
+  flex-direction: column;
+  overflow: hidden;
 }
 
 body.logged-in header.bg-primary {
@@ -385,15 +423,12 @@ body.logged-in[data-page="admin-status-overview"] #view .cbi-progressbar[data-nu
   }
 
   &::after {
-    inset: 45% -12% -45% -12%;
-    transform: perspective(42rem) rotateX(58deg) translate3d(var(--nuxlab-pointer-x, 0), var(--nuxlab-pointer-y, 0), -5rem);
-    transform-origin: center top;
-    opacity: .16;
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--fx-color-a) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--fx-color-b) 35%, transparent) 1px, transparent 1px);
-    background-size: 3rem 3rem;
-    mask-image: linear-gradient(to bottom, #000, transparent 86%);
+    inset: 8% -12% -16%;
+    opacity: .48;
+    background:
+      radial-gradient(ellipse at 18% 74%, color-mix(in srgb, var(--fx-color-b) 9%, transparent), transparent 40%),
+      radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--fx-color-c) 8%, transparent), transparent 38%),
+      linear-gradient(155deg, transparent 20%, color-mix(in srgb, var(--fx-color-a) 4%, transparent) 54%, transparent 82%);
   }
 }
 
@@ -501,21 +536,46 @@ body.logged-in[data-page="admin-status-overview"] #view .cbi-progressbar[data-nu
 
 @media (max-width: 768px) {
   body.logged-in .main-left {
-    --sidebar-width: min(17rem, 84vw);
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    height: 100%;
+    z-index: 100;
+    display: block;
+    width: 0;
+    max-width: 84vw;
+    height: 100vh;
+    height: 100dvh;
     margin: 0;
+    padding: 1rem 0;
     border: 0;
-    border-radius: 0;
+    border-radius: 0 .9rem .9rem 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    box-shadow: var(--fx-elevation);
+
+    &.active {
+      width: var(--sidebar-width);
+      padding-inline: .75rem;
+      overflow-x: hidden;
+      overflow-y: auto;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .sidenav-header {
+      padding: .25rem .75rem 1rem;
+    }
   }
 
   body.logged-in .main-left > .nav {
     display: block;
+    width: 100%;
+    overflow: visible;
 
     > li {
-      padding: 0 .5rem;
+      width: 100%;
+      padding: 0;
 
       > a:first-child {
         display: block;
@@ -543,6 +603,18 @@ body.logged-in[data-page="admin-status-overview"] #view .cbi-progressbar[data-nu
         box-shadow: none;
       }
     }
+  }
+
+  body.logged-in header.bg-primary {
+    z-index: 110;
+  }
+
+  body.logged-in .darkMask {
+    z-index: 90;
+  }
+
+  body.logged-in .main-right::after {
+    display: none;
   }
 }
 

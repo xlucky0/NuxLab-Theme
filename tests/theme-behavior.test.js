@@ -77,13 +77,15 @@ test('translated menu labels keep node-name icons and nested links keep their la
 
 test('clicking a decorative SVG is handled by its navigation link', () => {
 	const menu = loadMenu([], null);
-	const link = { parentNode: { querySelector: () => null }, nextElementSibling: {}, blur() {} };
+	let blurred = false;
+	const link = { parentNode: { querySelector: () => null }, nextElementSibling: {}, blur() { blurred = true; } };
 	const icon = { parentNode: link, nextElementSibling: null };
 	let prevented = false, stopped = false;
 	menu.handleMenuExpand({ target: icon, currentTarget: link,
 		preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } });
 	assert.equal(prevented, true);
 	assert.equal(stopped, true);
+	assert.equal(blurred, false);
 });
 
 test('nested LuCI tabs stay in parent-to-child order', () => {
